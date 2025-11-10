@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"   
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  api-gateway-3000:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: api-gateway-3000
+    ports:
+      - "3000:3000"
+    environment:
+      - RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672
+      - PORT=3000
+      - INSTANCE_ID=instance-3000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  api-gateway-3001:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: api-gateway-3001
+    ports:
+      - "3001:3001"
+    environment:
+      - RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672
+      - PORT=3001
+      - INSTANCE_ID=instance-3001
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
